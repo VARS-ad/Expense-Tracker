@@ -28,7 +28,39 @@
     for (var i = 0; i < SCREENS.length; i++) $(SCREENS[i]).className = $(SCREENS[i]).className.replace(/\s*hidden/g, "") + (SCREENS[i] === id ? "" : " hidden");
     window.scrollTo(0, 0);
   }
-  function showStart() { show("s1"); }
+  function showStart() { drawHistory(); show("s1"); }
+
+  // ---------- history of what this phone sent (kept on the phone) ----------
+  var HKEY = "et_history_v1";
+  function money(n) {
+    var p = Number(n).toFixed(2).split(".");
+    return p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "." + p[1];
+  }
+  function getH() { try { return JSON.parse(localStorage.getItem(HKEY) || "[]"); } catch (e) { return []; } }
+  function addH(bill, status) {
+    var h = getH();
+    h.unshift({ id: bill.id, at: bill.at, category: bill.category, amount: bill.amount, status: status });
+    if (h.length > 50) h.length = 50;
+    try { localStorage.setItem(HKEY, JSON.stringify(h)); } catch (e) {}
+  }
+  function markSent(id) {
+    var h = getH();
+    for (var i = 0; i < h.length; i++) if (h[i].id === id) h[i].status = "sent";
+    try { localStorage.setItem(HKEY, JSON.stringify(h)); } catch (e) {}
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function drawHistory() {
+    var h = getH();
+    if (!h.length) { $("history").innerHTML = ""; return; }
+    var html = '<div class="lbl">Submitted</div><table class="hist"><tr><th>Date</th><th>Category</th><th class="num">AED</th><th></th></tr>';
+    for (var i = 0; i < h.length; i++) {
+      var d = new Date(h[i].at);
+      html += "<tr><td>" + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) +
+        "</td><td>" + h[i].category + '</td><td class="num">' + money(h[i].amount) + "</td><td>" +
+        (h[i].status === "sent" ? '<span class="ok">&#10003;</span>' : '<span class="wait" title="waiting for signal">&#8987;</span>') + "</td></tr>";
+    }
+    $("history").innerHTML = html + "</table>";
+  }
 
   // ---------- categories ----------
   var cats = $("cats");
@@ -158,7 +190,7 @@
     flushing = true;
     send(q[0], function (err) {
       flushing = false;
-      if (!err) { q.shift(); setQ(q); showQ(); flush(); } else showQ();
+      if (!err) { markSent(q[0].id); q.shift(); setQ(q); showQ(); drawHistory(); flush(); } else showQ();
     });
   }
 
@@ -185,7 +217,7 @@
   $("submitBtn").onclick = function () {
     pending = readCurrent();
     if (!pending) return;
-    $("confirmInfo").innerHTML = pending.category + " - " + pending.amount.toFixed(2) + " AED";
+    $("confirmQ").innerHTML = "Are you sure you want to submit " + pending.category + " " + money(pending.amount) + " dirhams?";
     show("s3");
   };
   // "No" goes back to the same bill, nothing lost
@@ -199,6 +231,7 @@
       var queued = false;
       if (err) { var q = getQ(); q.push(bill); queued = setQ(q); showQ(); }
       if (err && !queued) { show("s2"); msg("Could not send. Please try again"); return; }
+      addH(bill, err ? "waiting" : "sent");
       clearCurrent();
       $("doneMsg").innerHTML = queued ? "Saved on phone - will send when there is signal" : "Thank you, submitted";
       show("done");

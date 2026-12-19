@@ -61,3 +61,11 @@ td img { width: 64px; height: 64px; object-fit: cover; border-radius: 4px; curso
 .viewer img { max-width: 100%; margin-top: 60px; }
 .viewer .close { position: fixed; top: 14px; right: 14px; width: 46px; height: 46px; border-radius: 23px; border: 0; background: #fff; color: #000; font-size: 24px; z-index: 11; }
 .viewer.hidden { display: none; }
+#history { margin-top: 24px; }
+.hist { width: 100%; border-collapse: collapse; background: #fff; font-size: 15px; border-radius: 8px; }
+.hist th, .hist td { padding: 8px 6px; border-bottom: 1px solid #e1e5e3; text-align: left; }
+.hist th { background: #e8efeb; font-size: 13px; color: #44514a; }
+.hist .num { text-align: right; }
+.hist .ok { color: #1f6f43; font-weight: bold; }
+.hist .wait { color: #a15c00; }
+.confirm .q { line-height: 1.35; margin-bottom: 36px; }

@@ -24,6 +24,7 @@
       <span>Take photo of bill</span>
       <input id="photos" type="file" accept="image/*" capture="environment">
     </label>
+    <div id="history"></div>
   </section>
 
   <!-- Step 2: amount + category -->
@@ -43,8 +44,7 @@
 
   <!-- Step 3: confirm -->
   <section id="s3" class="hidden confirm">
-    <div class="q">Are you sure you want to submit?</div>
-    <div id="confirmInfo" class="small"></div>
+    <div id="confirmQ" class="q"></div>
     <button id="yesBtn" type="button" class="go">Yes, submit</button>
     <button id="noBtn" type="button" class="go alt">No, go back</button>
   </section>
