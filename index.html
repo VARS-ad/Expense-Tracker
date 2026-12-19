@@ -14,33 +14,53 @@
 <body>
 <header class="bar">Expense Tracker</header>
 <main class="wrap">
-  <form id="f" autocomplete="off">
-    <div id="projLabel" class="small"></div>
-
-    <label class="photo-btn">
-      <span>1. Take photo of bill</span>
-      <input id="photos" type="file" accept="image/*" capture="environment" multiple>
+  <!-- Step 1: photo -->
+  <section id="s1">
+    <div id="added" class="added hidden"></div>
+    <label class="photo-big">
+      <span class="cam">&#128247;</span>
+      <span>Take photo of bill</span>
+      <input id="photos" type="file" accept="image/*" capture="environment">
     </label>
+    <button id="submitAdded" type="button" class="go hidden"></button>
+  </section>
+
+  <!-- Step 2: amount + category -->
+  <section id="s2" class="hidden">
     <div id="thumbs" class="thumbs"></div>
-
-    <label>2. Amount (AED)
-      <input id="amount" type="number" inputmode="decimal" step="0.01" min="0" required placeholder="0.00">
+    <label class="addpage">+ Add another page of this bill
+      <input id="morePhotos" type="file" accept="image/*" capture="environment">
     </label>
-
-    <div class="lbl">3. Category</div>
+    <label>Amount (AED)
+      <input id="amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
+    </label>
+    <div class="lbl">Category</div>
     <div id="cats" class="cats"></div>
-
-
-    <button id="submit" type="submit" class="go">4. Submit</button>
     <div id="msg" class="msg"></div>
-    <div id="queue" class="queue"></div>
-  </form>
+    <button id="addBtn" type="button" class="go alt">+ Add another bill</button>
+    <button id="submitBtn" type="button" class="go">Submit</button>
+    <button id="backBtn" type="button" class="link">Retake photo</button>
+  </section>
 
-  <div id="done" class="done hidden">
+  <!-- Step 3: confirm -->
+  <section id="s3" class="hidden confirm">
+    <div class="q">Are you sure you want to submit?</div>
+    <div id="confirmInfo" class="small"></div>
+    <button id="yesBtn" type="button" class="go">Yes, submit</button>
+    <button id="noBtn" type="button" class="go alt">No, go back</button>
+  </section>
+
+  <!-- Sending -->
+  <section id="s4" class="hidden done"><div class="done-msg">Sending...</div><div id="progress" class="small"></div></section>
+
+  <!-- Done -->
+  <section id="done" class="hidden done">
     <div class="tick">&#10003;</div>
     <div id="doneMsg" class="done-msg">Thank you, submitted</div>
-    <button id="again" type="button" class="go">Submit another bill</button>
-  </div>
+    <button id="again" type="button" class="go">Back to start</button>
+  </section>
+
+  <div id="queue" class="queue"></div>
 </main>
 <script src="config.js"></script>
 <script src="app.js"></script>

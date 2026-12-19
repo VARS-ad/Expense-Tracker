@@ -2,10 +2,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var QKEY = "et_queue_v1";
-  var category = "";
-  var photos = []; // array of {blob, dataUrl}
 
-  // ---------- setup ----------
   // Project is set by the admin through the link (?p=Project%20A) and remembered on the phone
   var project = CONFIG.PROJECTS[0];
   try {
@@ -13,7 +10,6 @@
     if (m) { project = decodeURIComponent(m[1].replace(/\+/g, " ")); localStorage.setItem("et_project", project); }
     else if (localStorage.getItem("et_project")) project = localStorage.getItem("et_project");
   } catch (e) {}
-  $("projLabel").textContent = project;
 
   // anonymous id per phone, so admin can tell phones apart without names
   var device = "";
@@ -21,6 +17,30 @@
     device = localStorage.getItem("et_device") || "";
     if (!device) { device = "phone-" + Math.random().toString(36).slice(2, 7); localStorage.setItem("et_device", device); }
   } catch (e) {}
+
+  var bills = [];      // bills added but not yet submitted
+  var photos = [];     // photos of the bill being entered now
+  var category = "";
+
+  // ---------- screens ----------
+  var SCREENS = ["s1", "s2", "s3", "s4", "done"];
+  function show(id) {
+    for (var i = 0; i < SCREENS.length; i++) $(SCREENS[i]).className = $(SCREENS[i]).className.replace(/\s*hidden/g, "") + (SCREENS[i] === id ? "" : " hidden");
+    window.scrollTo(0, 0);
+  }
+  function total(list) { var t = 0; for (var i = 0; i < list.length; i++) t += list[i].amount; return t.toFixed(2); }
+  function plural(n) { return n + (n === 1 ? " bill" : " bills"); }
+
+  function showStart() {
+    var n = bills.length;
+    $("added").innerHTML = n ? (plural(n) + " added - " + total(bills) + " AED") : "";
+    $("added").className = n ? "added" : "added hidden";
+    $("submitAdded").innerHTML = "Submit " + plural(n);
+    $("submitAdded").className = n ? "go" : "go hidden";
+    show("s1");
+  }
+
+  // ---------- categories ----------
   var cats = $("cats");
   for (var j = 0; j < CONFIG.CATEGORIES.length; j++) {
     (function (c) {
@@ -30,7 +50,7 @@
         category = c;
         var all = cats.getElementsByTagName("button");
         for (var k = 0; k < all.length; k++) all[k].className = "";
-        b.className = "on";
+        b.className = "on"; msg("");
       };
       cats.appendChild(b);
     })(CONFIG.CATEGORIES[j]);
@@ -38,11 +58,18 @@
 
   // ---------- photos: shrink before upload (old phones, slow data) ----------
   $("photos").onchange = function (ev) {
-    var files = ev.target.files || [];
-    for (var i = 0; i < files.length; i++) shrink(files[i]);
+    var f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    clearCurrent();
+    shrink(f, function () { show("s2"); });
+  };
+  $("morePhotos").onchange = function (ev) {
+    var f = ev.target.files && ev.target.files[0];
+    if (f) shrink(f);
+    $("morePhotos").value = "";
   };
 
-  function shrink(file) {
+  function shrink(file, done) {
     var reader = new FileReader();
     reader.onload = function () {
       var img = new Image();
@@ -52,8 +79,9 @@
         var c = document.createElement("canvas"); c.width = w; c.height = h;
         c.getContext("2d").drawImage(img, 0, 0, w, h);
         var dataUrl = c.toDataURL("image/jpeg", 0.72);
-        photos.push({ dataUrl: dataUrl });
+        photos.push(dataUrl);
         var t = document.createElement("img"); t.src = dataUrl; $("thumbs").appendChild(t);
+        if (done) done();
       };
       img.src = reader.result;
     };
@@ -126,55 +154,62 @@
   }
 
   // ---------- submit ----------
-  function msg(t, ok) { var m = $("msg"); m.className = "msg " + (ok ? "ok" : "err"); m.innerHTML = t; }
+  function msgNoop() {}
+  function msg(t) { var m = $("msg"); m.className = t ? "msg err" : "msg"; m.innerHTML = t || ""; }
 
-  $("f").onsubmit = function (e) {
-    e.preventDefault();
-    if (!photos.length) return msg("Please take a photo of the bill", false);
-    if (!category) return msg("Please choose a category", false);
-    var amount = parseFloat($("amount").value);
-    if (!(amount > 0)) return msg("Please enter the amount", false);
-
-    var entry = {
-      id: uid(), worker: device, project: project,
-      amount: amount, category: category,
-      photos: photos.map(function (p) { return p.dataUrl; }), at: new Date().toISOString()
-    };
-
-    $("submit").disabled = true; msg("Sending...", true);
-    send(entry, function (err) {
-      $("submit").disabled = false;
-      if (err) {
-        var q = getQ(); q.push(entry);
-        if (setQ(q)) { reset(); showQ(); showDone("Saved on phone - will send when there is signal"); }
-        else msg("Could not send. Please try again", false);
-      } else {
-        reset(); showDone("Thank you, submitted");
-      }
-    });
-  };
-
-  function showDone(text) {
-    $("msg").className = "msg"; $("msg").innerHTML = "";
-    $("doneMsg").innerHTML = text;
-    $("f").className = "hidden"; $("done").className = "done";
-    window.scrollTo(0, 0);
-  }
-  $("again").onclick = function () {
-    $("done").className = "done hidden"; $("f").className = "";
-    window.scrollTo(0, 0);
-  };
-
-  function reset() {
+  function clearCurrent() {
     photos = []; category = "";
-    $("thumbs").innerHTML = ""; $("amount").value = ""; $("photos").value = "";
+    $("thumbs").innerHTML = ""; $("amount").value = ""; $("photos").value = ""; msg("");
     var all = cats.getElementsByTagName("button");
     for (var k = 0; k < all.length; k++) all[k].className = "";
   }
 
+  // take what is on screen 2 as a bill, or show what is missing
+  function takeCurrent() {
+    var amount = parseFloat($("amount").value);
+    if (!(amount > 0)) { msg("Please enter the amount"); return false; }
+    if (!category) { msg("Please choose a category"); return false; }
+    bills.push({ id: uid(), worker: device, project: project, amount: amount, category: category,
+      photos: photos.slice(0), at: new Date().toISOString() });
+    clearCurrent();
+    return true;
+  }
+
+  $("addBtn").onclick = function () { if (takeCurrent()) showStart(); };
+  $("backBtn").onclick = function () { clearCurrent(); showStart(); };
+  $("submitBtn").onclick = function () { if (takeCurrent()) askConfirm(); };
+  $("submitAdded").onclick = askConfirm;
+
+  function askConfirm() {
+    $("confirmInfo").innerHTML = plural(bills.length) + " - total " + total(bills) + " AED";
+    show("s3");
+  }
+  $("noBtn").onclick = showStart;
+
+  $("yesBtn").onclick = function () {
+    var list = bills.slice(0), i = 0, queued = 0;
+    show("s4");
+    function next() {
+      if (i >= list.length) {
+        bills = []; showQ();
+        $("doneMsg").innerHTML = queued ? "Saved on phone - will send when there is signal" : "Thank you, submitted";
+        show("done"); return;
+      }
+      $("progress").innerHTML = (i + 1) + " of " + list.length;
+      send(list[i], function (err) {
+        if (err) { var q = getQ(); q.push(list[i]); if (setQ(q)) queued++; }
+        i++; next();
+      });
+    }
+    next();
+  };
+
+  $("again").onclick = showStart;
+
   window.addEventListener("online", flush);
   setInterval(flush, 60000);
   flush();
+  showStart();
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 })();

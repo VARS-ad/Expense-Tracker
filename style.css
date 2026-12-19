@@ -43,3 +43,14 @@ td img { width: 64px; height: 64px; object-fit: cover; border-radius: 4px; curso
 .done { text-align: center; padding-top: 60px; }
 .tick { width: 110px; height: 110px; line-height: 110px; margin: 0 auto; border-radius: 55px; background: #1f6f43; color: #fff; font-size: 64px; }
 .done-msg { font-size: 26px; font-weight: bold; color: #135a32; margin: 24px 0 40px; }
+.photo-big { display: block; position: relative; overflow: hidden; margin: 30px 0 16px; padding: 60px 16px; text-align: center; background: #fff; border: 3px dashed #1f6f43; border-radius: 12px; color: #1f6f43; font-size: 24px; font-weight: bold; }
+.photo-big .cam { display: block; font-size: 64px; margin-bottom: 10px; }
+.photo-big input, .addpage input { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; }
+.addpage { position: relative; overflow: hidden; color: #1f6f43; font-size: 16px; font-weight: normal; margin: 6px 0 0; }
+.added { background: #dff3e6; color: #135a32; padding: 12px; border-radius: 8px; font-weight: bold; text-align: center; margin-top: 10px; }
+.go.alt { background: #fff; color: #1f6f43; border: 2px solid #1f6f43; }
+.link { display: block; width: 100%; margin-top: 14px; background: none; border: 0; color: #5b665f; font-size: 16px; text-decoration: underline; }
+.confirm { text-align: center; padding-top: 50px; }
+.confirm .q { font-size: 24px; font-weight: bold; margin-bottom: 12px; }
+.confirm .small { font-size: 18px; margin-bottom: 30px; }
+.thumbs img { width: 96px; height: 96px; }
