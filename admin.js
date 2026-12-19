@@ -1,24 +1,26 @@
-// Admin dashboard - modern browser (laptop / recent phone)
+// Admin app - Project A only. Categories down the left, dates across the top.
 const sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
 const $ = (id) => document.getElementById(id);
+const PROJECT = CONFIG.PROJECTS[0];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 let rows = [];
 let ocrWorker = null;
+let view = "daily";                       // daily | monthly
+let cursor = new Date(); cursor.setDate(1); // selected month (daily) or year (monthly)
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const money = (n) => (n == null || isNaN(n) ? "-" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const money = (n) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const finalAmt = (r) => Number(r.final_amount ?? r.amount);
 const finalCat = (r) => r.final_category || r.category;
+const counts = (r) => r.status !== "rejected";
+const pad = (n) => String(n).padStart(2, "0");
 
-CONFIG.PROJECTS.forEach((p) => $("fProject").add(new Option(p, p)));
-const base = location.href.replace(/admin\.html.*$/, "");
-$("links").innerHTML = CONFIG.PROJECTS.map((p) => { const u = base + "?p=" + encodeURIComponent(p); return `${esc(p)}: <a href="${u}">${esc(u)}</a>`; }).join("<br>");
+$("phoneLink").href = $("phoneLink").textContent = location.href.replace(/admin\.html.*$/, "");
 
-// ---------- auth ----------
-// Username + password only. Supabase needs an email, so the username is turned into a hidden one
+// ---------- auth: username + password (hidden email behind the scenes) ----------
 const toEmail = (u) => u.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "") + "@admin.expensetracker.app";
 const loginErr = (t) => { $("loginMsg").className = "msg err"; $("loginMsg").textContent = t; };
 
-// No admin yet: first account created here becomes the admin
 sb.rpc("admin_exists").then(({ data }) => {
   if (data === false) {
     $("loginTitle").textContent = "Create the admin account (one time)";
@@ -26,7 +28,6 @@ sb.rpc("admin_exists").then(({ data }) => {
     $("pass").autocomplete = "new-password";
   }
 });
-
 $("setupBtn").onclick = async () => {
   const u = $("user").value, p = $("pass").value;
   if (u.trim().length < 3) return loginErr("Username: at least 3 letters");
@@ -37,7 +38,6 @@ $("setupBtn").onclick = async () => {
   if (!ok) { await sb.auth.signOut(); return loginErr("An admin already exists - log in instead"); }
   start();
 };
-
 $("loginBtn").onclick = async () => {
   const { error } = await sb.auth.signInWithPassword({ email: toEmail($("user").value), password: $("pass").value });
   if (error) return loginErr(error.message === "Invalid login credentials" ? "Wrong username or password" : error.message);
@@ -50,26 +50,20 @@ sb.auth.getSession().then(({ data }) => { if (data.session) start(); });
 let started = false;
 async function start() {
   if (started) return; started = true;
-  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden"); $("logout").classList.remove("hidden");
   await load();
-  // auto-read new bills when the admin opens the page
-  if (rows.some((r) => r.status === "new")) $("analyzeAll").click();
+  readNewBills();
 }
 
 // ---------- data ----------
 async function load() {
-  $("status").textContent = "Loading...";
-  let q = sb.from("expenses").select("*").order("submitted_at", { ascending: false }).limit(1000);
-  if ($("fProject").value) q = q.eq("project", $("fProject").value);
-  if ($("fStatus").value) q = q.eq("status", $("fStatus").value);
-  if ($("fFrom").value) q = q.gte("submitted_at", $("fFrom").value);
-  if ($("fTo").value) q = q.lte("submitted_at", $("fTo").value + "T23:59:59");
-  const { data, error } = await q;
+  $("status").textContent = "loading...";
+  const { data, error } = await sb.from("expenses").select("*").eq("project", PROJECT).order("submitted_at", { ascending: false }).limit(5000);
   if (error) { $("status").textContent = "Error: " + error.message; return; }
   rows = data;
   await signPhotos();
+  $("status").textContent = "";
   render();
-  $("status").textContent = rows.length + " bills loaded";
 }
 
 async function signPhotos() {
@@ -80,43 +74,74 @@ async function signPhotos() {
   rows.forEach((r) => (r._urls = (r.photo_paths || []).map((p) => map[p]).filter(Boolean)));
 }
 
+// ---------- period ----------
+function inPeriod(r) {
+  const d = new Date(r.submitted_at);
+  return view === "daily"
+    ? d.getFullYear() === cursor.getFullYear() && d.getMonth() === cursor.getMonth()
+    : d.getFullYear() === cursor.getFullYear();
+}
+$("prev").onclick = () => { view === "daily" ? cursor.setMonth(cursor.getMonth() - 1) : cursor.setFullYear(cursor.getFullYear() - 1); render(); };
+$("next").onclick = () => { view === "daily" ? cursor.setMonth(cursor.getMonth() + 1) : cursor.setFullYear(cursor.getFullYear() + 1); render(); };
+$("vDaily").onclick = () => { view = "daily"; $("vDaily").className = "on"; $("vMonthly").className = ""; render(); };
+$("vMonthly").onclick = () => { view = "monthly"; $("vMonthly").className = "on"; $("vDaily").className = ""; render(); };
+
+// ---------- render ----------
 function render() {
-  // summary pivot
-  const cats = CONFIG.CATEGORIES;
-  const piv = {};
-  rows.filter((r) => r.status !== "rejected").forEach((r) => {
-    piv[r.project] = piv[r.project] || {};
-    piv[r.project][finalCat(r)] = (piv[r.project][finalCat(r)] || 0) + finalAmt(r);
-  });
+  const y = cursor.getFullYear(), m = cursor.getMonth();
+  $("periodLabel").textContent = view === "daily" ? MONTHS[m] + " " + y : String(y);
+  const list = rows.filter(inPeriod);
+  const live = list.filter(counts);
+
+  // columns: each day (daily) or each month (monthly) that has bills
+  const keyOf = (r) => { const d = new Date(r.submitted_at); return view === "daily" ? d.getDate() : d.getMonth(); };
+  const cols = [...new Set(live.map(keyOf))].sort((a, b) => a - b);
+  const colName = (k) => (view === "daily" ? pad(k) + " " + MONTHS[m] : MONTHS[k]);
+  const grid = {}; CONFIG.CATEGORIES.forEach((c) => (grid[c] = {}));
+  live.forEach((r) => { const c = grid[finalCat(r)] ? finalCat(r) : "Others"; const k = keyOf(r); grid[c][k] = (grid[c][k] || 0) + finalAmt(r); });
+
+  const cell = (v, cls = "") => `<td class="${cls}${v ? "" : " zero"}">${v ? money(v) : "-"}</td>`;
+  const totLabel = view === "daily" ? "Month total" : "Year total";
+  let h = `<tr><th>Category</th>${cols.map((k) => `<th>${colName(k)}</th>`).join("")}<th class="tot">${totLabel}</th></tr>`;
   const colTot = {}; let grand = 0;
-  let h = "<table><tr><th>Project</th>" + cats.map((c) => `<th class="num">${c}</th>`).join("") + '<th class="num">Total</th></tr>';
-  Object.keys(piv).sort().forEach((p) => {
+  CONFIG.CATEGORIES.forEach((c) => {
     let t = 0;
-    h += `<tr><td>${esc(p)}</td>` + cats.map((c) => { const v = piv[p][c] || 0; t += v; colTot[c] = (colTot[c] || 0) + v; return `<td class="num">${money(v)}</td>`; }).join("") + `<td class="num"><b>${money(t)}</b></td></tr>`;
+    h += `<tr><td>${c}</td>` + cols.map((k) => { const v = grid[c][k] || 0; t += v; colTot[k] = (colTot[k] || 0) + v; return cell(v); }).join("") + cell(t, "tot") + "</tr>";
     grand += t;
   });
-  h += "<tr><th>Total</th>" + cats.map((c) => `<th class="num">${money(colTot[c] || 0)}</th>`).join("") + `<th class="num">${money(grand)}</th></tr></table>`;
-  $("summary").innerHTML = h;
+  h += `<tr class="sum"><td>Total</td>${cols.map((k) => cell(colTot[k])).join("")}${cell(grand, "tot")}</tr>`;
+  $("pivot").innerHTML = h;
 
-  // bills list
-  $("rows").innerHTML = rows.map((r) => {
+  $("kTotal").textContent = money(grand);
+  $("kBills").textContent = live.length;
+  $("kReview").textContent = list.filter((r) => r.status === "new" || r.status === "analyzed").length;
+
+  // bill cards
+  if (!list.length) { $("bills").innerHTML = '<div class="card empty">No bills in this period</div>'; return; }
+  $("bills").innerHTML = list.map((r) => {
+    const d = new Date(r.submitted_at);
+    const when = `${pad(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     const amtFlag = r.ocr_amount != null && Math.abs(r.ocr_amount - r.amount) > Math.max(1, r.amount * 0.01);
-    const catFlag = r.ocr_category && r.ocr_category !== "Others" && r.ocr_category !== r.category;
-    const catSel = `<select data-id="${r.id}" class="catSel">` + CONFIG.CATEGORIES.map((c) => `<option ${c === finalCat(r) ? "selected" : ""}>${c}</option>`).join("") + "</select>";
-    return `<tr>
-      <td>${new Date(r.submitted_at).toLocaleString("en-GB")}</td>
-      <td>${esc(r.project)}</td>
-      <td>${esc(r.worker)}${r.note ? `<div class="small">${esc(r.note)}</div>` : ""}</td>
-      <td>${(r._urls || []).map((u) => `<img src="${u}" data-full="${u}" alt="bill">`).join("")}</td>
-      <td class="num">${money(r.amount)}</td>
-      <td class="num ${amtFlag ? "flag" : "okc"}">${r.ocr_amount != null ? money(r.ocr_amount) + (amtFlag ? " ⚠" : " ✓") : "-"}</td>
-      <td>${catSel}<div class="small">worker: ${esc(r.category)}${r.ocr_category ? ` · bill: <span class="${catFlag ? "flag" : ""}">${esc(r.ocr_category)}</span>` : ""}</div></td>
-      <td class="small">${esc(r.ocr_vendor || "")}<br>${esc(r.ocr_date || "")}<br><b>${esc(r.status)}</b></td>
-      <td>
-        <button class="btn alt act" data-a="analyze" data-id="${r.id}">Read bill</button>
-        <button class="btn act" data-a="approve" data-id="${r.id}">Approve</button>
-        <button class="btn alt act" data-a="reject" data-id="${r.id}">Reject</button>
-      </td></tr>`;
+    const read = r.ocr_amount != null
+      ? `Bill says <span class="${amtFlag ? "flag" : "okc"}">${money(r.ocr_amount)} ${amtFlag ? "⚠ different" : "✓"}</span>${r.ocr_vendor ? " · " + esc(r.ocr_vendor) : ""}`
+      : "Reading bill...";
+    const badge = r.status === "approved" ? '<span class="badge b-approved">Approved</span>'
+      : r.status === "rejected" ? '<span class="badge b-rejected">Rejected</span>' : '<span class="badge b-review">To review</span>';
+    const cat = `<select data-id="${r.id}" class="catSel">` + CONFIG.CATEGORIES.map((c) => `<option ${c === finalCat(r) ? "selected" : ""}>${c}</option>`).join("") + "</select>";
+    const acts = r.status === "approved"
+      ? `<button class="rj act" data-a="reject" data-id="${r.id}">Reject</button>`
+      : r.status === "rejected"
+        ? `<button class="ap act" data-a="approve" data-id="${r.id}">Approve</button>`
+        : `<button class="ap act" data-a="approve" data-id="${r.id}">Approve</button><button class="rj act" data-a="reject" data-id="${r.id}">Reject</button>`;
+    return `<div class="card bill ${r.status}">
+      <div class="ph">${(r._urls || []).map((u) => `<img src="${u}" data-full="${u}" alt="bill">`).join("")}</div>
+      <div class="info">
+        <div class="top"><div class="amt">${money(r.amount)} <span class="small">AED</span></div>${badge}</div>
+        <div class="when">${when}</div>
+        <div class="read">${read}</div>
+        ${cat}
+        <div class="acts">${acts}</div>
+      </div></div>`;
   }).join("");
 }
 
@@ -124,10 +149,9 @@ function render() {
 document.addEventListener("click", async (e) => {
   const t = e.target;
   if (t.tagName === "IMG" && t.dataset.full) { $("viewerImg").src = t.dataset.full; $("viewer").classList.remove("hidden"); return; }
-  if (t.id === "viewer" || t.id === "viewerImg") { $("viewer").classList.add("hidden"); return; }
+  if (t.id === "closeViewer") { $("viewer").classList.add("hidden"); return; }
   if (!t.classList.contains("act")) return;
   const r = rows.find((x) => String(x.id) === t.dataset.id);
-  if (t.dataset.a === "analyze") { t.disabled = true; t.textContent = "Reading..."; await analyze(r); render(); }
   if (t.dataset.a === "approve") await save(r, { status: "approved", final_category: finalCat(r), final_amount: r.final_amount ?? r.amount });
   if (t.dataset.a === "reject") await save(r, { status: "rejected" });
 });
@@ -143,37 +167,33 @@ async function save(r, patch) {
   Object.assign(r, patch); render();
 }
 
+// ---------- automatic bill reading (runs in the background) ----------
 async function analyze(r) {
   if (!r._urls || !r._urls.length) return;
-  $("status").textContent = "Reading bill #" + r.id + "...";
   if (!ocrWorker) ocrWorker = await Tesseract.createWorker("eng");
   let text = "";
   for (const u of r._urls) { const { data } = await ocrWorker.recognize(u); text += data.text + "\n"; }
   const p = BillParser.parseBill(text);
-  const patch = {
-    ocr_text: text.slice(0, 5000), ocr_amount: p.amount, ocr_vendor: p.vendor, ocr_date: p.date, ocr_category: p.category,
-    status: r.status === "new" ? "analyzed" : r.status
-  };
+  const patch = { ocr_text: text.slice(0, 5000), ocr_amount: p.amount, ocr_vendor: p.vendor, ocr_date: p.date, ocr_category: p.category, status: r.status === "new" ? "analyzed" : r.status };
   const { error } = await sb.from("expenses").update(patch).eq("id", r.id);
-  if (error) { $("status").textContent = "Save failed: " + error.message; return; }
-  Object.assign(r, patch);
-  $("status").textContent = "Bill #" + r.id + " read";
+  if (!error) Object.assign(r, patch);
+}
+async function readNewBills() {
+  const todo = rows.filter((r) => r.status === "new");
+  for (let i = 0; i < todo.length; i++) {
+    $("status").textContent = `reading bills ${i + 1}/${todo.length}...`;
+    try { await analyze(todo[i]); } catch (e) {}
+    render();
+  }
+  $("status").textContent = "";
 }
 
-$("analyzeAll").onclick = async () => {
-  const todo = rows.filter((r) => r.status === "new");
-  for (let i = 0; i < todo.length; i++) { $("status").textContent = `Reading ${i + 1}/${todo.length}...`; await analyze(todo[i]); render(); }
-  $("status").textContent = todo.length + " bills read";
-};
-
-$("refresh").onclick = load;
-["fProject", "fStatus", "fFrom", "fTo"].forEach((id) => ($(id).onchange = load));
-
+// ---------- export ----------
 $("csv").onclick = () => {
-  const head = ["id", "submitted_at", "project", "worker", "amount_typed", "amount_on_bill", "final_amount", "category_worker", "category_bill", "final_category", "vendor", "bill_date", "status", "note"];
-  const lines = rows.map((r) => [r.id, r.submitted_at, r.project, r.worker, r.amount, r.ocr_amount, finalAmt(r), r.category, r.ocr_category, finalCat(r), r.ocr_vendor, r.ocr_date, r.status, r.note]
-    .map((v) => '"' + String(v ?? "").replace(/"/g, '""') + '"').join(","));
+  const list = rows.filter(inPeriod);
+  const head = ["date", "time", "category", "amount_aed", "amount_on_bill", "vendor", "status", "phone"];
+  const lines = list.map((r) => { const d = new Date(r.submitted_at); return [`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, `${pad(d.getHours())}:${pad(d.getMinutes())}`, finalCat(r), finalAmt(r), r.ocr_amount, r.ocr_vendor, r.status, r.worker]
+    .map((v) => '"' + String(v ?? "").replace(/"/g, '""') + '"').join(","); });
   const blob = new Blob([head.join(",") + "\n" + lines.join("\n")], { type: "text/csv" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "expenses.csv"; a.click();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `expenses-${$("periodLabel").textContent.replace(" ", "-")}.csv`; a.click();
 };
-

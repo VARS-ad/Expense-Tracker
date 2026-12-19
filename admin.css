@@ -1,0 +1,63 @@
+.adm .wrap { max-width: 1100px; }
+.bar { position: relative; }
+.logout { position: absolute; right: 12px; top: 10px; background: none; border: 1px solid #e1e4e8; border-radius: 10px; padding: 7px 12px; font-size: 14px; color: #444; }
+.card { background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+.login { max-width: 420px; margin: 30px auto; padding: 8px 18px 18px; }
+.login .go { margin-top: 18px; }
+
+.period { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 14px; flex-wrap: wrap; gap: 10px; }
+.seg { display: inline-flex; background: #e9ecef; border-radius: 12px; padding: 3px; }
+.seg button { border: 0; background: none; padding: 9px 18px; font-size: 16px; border-radius: 10px; color: #444; }
+.seg button.on { background: #fff; color: #111; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.nav { display: inline-flex; align-items: center; gap: 6px; }
+.nav button { width: 40px; height: 40px; border-radius: 20px; border: 0; background: #fff; font-size: 24px; line-height: 38px; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+#periodLabel { min-width: 140px; text-align: center; font-weight: 600; }
+
+.kpis { display: flex; gap: 10px; margin-bottom: 14px; }
+.kpi { flex: 1; background: #fff; border-radius: 14px; padding: 12px 14px; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+.kpi .k { font-size: 13px; color: #6b7280; }
+.kpi .v { font-size: 22px; font-weight: 700; margin-top: 4px; }
+
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 14px; }
+.pivot { border-collapse: collapse; font-size: 15px; width: 100%; margin: 0; background: #fff; }
+.pivot th, .pivot td { padding: 10px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid #eef0f2; }
+.pivot th { background: #f3f4f6; font-size: 13px; color: #4b5563; font-weight: 600; }
+.pivot th:first-child, .pivot td:first-child { text-align: left; position: sticky; left: 0; background: #fff; z-index: 1; font-weight: 600; }
+.pivot th:first-child { background: #f3f4f6; }
+.pivot .tot { background: #f0fdf4; font-weight: 700; }
+.pivot tr.sum td { font-weight: 700; background: #f9fafb; }
+.pivot tr.sum td:first-child { background: #f9fafb; }
+.pivot td.zero { color: #c4c9cf; }
+.note { margin: 6px 2px 0; }
+
+.sec { margin: 26px 0 10px; }
+.bill { display: flex; gap: 14px; padding: 14px; margin-bottom: 10px; align-items: flex-start; }
+.bill .ph { flex: 0 0 auto; }
+.bill .ph img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; display: block; margin-bottom: 6px; cursor: pointer; border: 1px solid #e5e7eb; }
+.bill .info { flex: 1; min-width: 0; }
+.bill .top { display: flex; justify-content: space-between; gap: 8px; }
+.bill .amt { font-size: 22px; font-weight: 700; }
+.bill .when { color: #6b7280; font-size: 14px; }
+.bill .read { font-size: 14px; margin: 4px 0 8px; color: #4b5563; }
+.bill .read .flag { color: #b45309; font-weight: 600; }
+.bill .read .okc { color: #16a34a; font-weight: 600; }
+.bill select { width: auto; display: inline-block; padding: 8px 10px; font-size: 16px; margin: 0 8px 0 0; }
+.bill .acts { margin-top: 10px; display: flex; gap: 8px; }
+.bill .acts button { flex: 1; max-width: 160px; padding: 11px; font-size: 16px; border-radius: 12px; border: 0; font-weight: 600; }
+.ap { background: #16a34a; color: #fff; }
+.rj { background: #fff; color: #dc2626; border: 1.5px solid #fca5a5 !important; }
+.badge { display: inline-block; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 20px; }
+.b-approved { background: #dcfce7; color: #15803d; }
+.b-rejected { background: #fee2e2; color: #b91c1c; }
+.b-review { background: #fef3c7; color: #92400e; }
+.bill.rejected { opacity: .55; }
+.empty { text-align: center; color: #6b7280; padding: 30px; }
+.foot { margin: 26px 0 40px; }
+.foot .small { margin-top: 12px; word-break: break-all; }
+
+@media (max-width: 600px) {
+  .period { flex-direction: column; align-items: stretch; }
+  .seg { justify-content: center; } .seg button { flex: 1; }
+  .nav { justify-content: space-between; }
+  .kpi .v { font-size: 18px; }
+}

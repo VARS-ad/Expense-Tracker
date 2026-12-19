@@ -3,13 +3,8 @@
   var $ = function (id) { return document.getElementById(id); };
   var QKEY = "et_queue_v1";
 
-  // Project is set by the admin through the link (?p=Project%20A) and remembered on the phone
+  // single project for now
   var project = CONFIG.PROJECTS[0];
-  try {
-    var m = location.search.match(/[?&]p=([^&]+)/);
-    if (m) { project = decodeURIComponent(m[1].replace(/\+/g, " ")); localStorage.setItem("et_project", project); }
-    else if (localStorage.getItem("et_project")) project = localStorage.getItem("et_project");
-  } catch (e) {}
 
   // anonymous id per phone, so admin can tell phones apart without names
   var device = "";
