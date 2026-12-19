@@ -146,14 +146,23 @@
       $("submit").disabled = false;
       if (err) {
         var q = getQ(); q.push(entry);
-        if (setQ(q)) msg("No connection - saved on phone, will send later", false);
-        else msg("Could not send (" + err + "). Phone storage full - please try again", false);
-        showQ();
+        if (setQ(q)) { reset(); showQ(); showDone("Saved on phone - will send when there is signal"); }
+        else msg("Could not send. Please try again", false);
       } else {
-        msg("Sent. Thank you!", true);
+        reset(); showDone("Thank you, submitted");
       }
-      reset();
     });
+  };
+
+  function showDone(text) {
+    $("msg").className = "msg"; $("msg").innerHTML = "";
+    $("doneMsg").innerHTML = text;
+    $("f").className = "hidden"; $("done").className = "done";
+    window.scrollTo(0, 0);
+  }
+  $("again").onclick = function () {
+    $("done").className = "done hidden"; $("f").className = "";
+    window.scrollTo(0, 0);
   };
 
   function reset() {
