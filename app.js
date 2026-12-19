@@ -42,8 +42,7 @@
   // ---------- history of what this phone sent (kept on the phone) ----------
   var HKEY = "et_history_v1";
   function money(n) {
-    var p = Number(n).toFixed(2).split(".");
-    return p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "." + p[1];
+    return String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
   function getH() { try { return JSON.parse(localStorage.getItem(HKEY) || "[]"); } catch (e) { return []; } }
   function addH(bill, status) {
@@ -226,9 +225,9 @@
   $("submitBtn").onclick = function () {
     pending = readCurrent();
     if (!pending) return;
-    var mp = money(pending.amount).split(".");
+
     $("heroCat").innerHTML = pending.category;
-    $("heroAmt").innerHTML = mp[0] + '<span class="dec">.' + mp[1] + ' AED</span>';
+    $("heroAmt").innerHTML = money(pending.amount) + ' <span class="dec">AED</span>';
     var nd = new Date();
     $("heroDate").innerHTML = pad(nd.getDate()) + "/" + pad(nd.getMonth() + 1) + "/" + nd.getFullYear() + " - " + photos.length + (photos.length === 1 ? " photo" : " photos");
     $("confirmQ").innerHTML = "Are you sure you want to submit " + pending.category + " " + money(pending.amount) + " dirhams?";

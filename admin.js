@@ -9,7 +9,7 @@ let view = "daily";                       // daily | monthly
 let cursor = new Date(); cursor.setDate(1); // selected month (daily) or year (monthly)
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const money = (n) => Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (n) => Math.round(Number(n || 0)).toLocaleString("en-US");
 const finalAmt = (r) => Number(r.final_amount ?? r.amount);
 const finalCat = (r) => r.final_category || r.category;
 const counts = (r) => r.status !== "rejected";
@@ -150,7 +150,7 @@ function check(r) {
   if (r.status === "new") return { note: "Reading the bill...", tone: "" };
   if (r.ocr_amount == null) return { note: "Bill total not readable", tone: "warn" };
   const diff = r.ocr_amount - r.amount;
-  if (Math.abs(diff) < 0.01) return { note: "&#10003; Matches the bill", tone: "good" };
+  if (Math.round(r.ocr_amount) === Math.round(r.amount)) return { note: "&#10003; Matches the bill", tone: "good" };
   if (Math.abs(diff) / r.amount > 0.10) return { note: "Bill not clear - check the photo", tone: "warn" };
   return { note: `&#9888; Bill shows ${money(r.ocr_amount)} (${money(Math.abs(diff))} ${diff > 0 ? "more" : "less"})`, tone: "warn" };
 }

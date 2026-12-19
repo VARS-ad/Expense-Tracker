@@ -1,5 +1,5 @@
 // Caches the worker screen so it opens with no signal. Uploads always go to the network.
-var CACHE = "et-v14";
+var CACHE = "et-v15";
 var FILES = ["./", "./index.html", "./app.js", "./config.js", "./style.css", "./theme.css", "./manifest.json", "./icons/icon2-192.png", "./icons/apple-touch-icon.png"];
 self.addEventListener("install", function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); })); self.skipWaiting(); });
 self.addEventListener("activate", function (e) {
