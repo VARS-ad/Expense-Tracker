@@ -13,9 +13,11 @@
 <main class="wrap">
 
   <section id="login">
-    <label>Email <input id="email" type="email"></label>
-    <label>Password <input id="pass" type="password"></label>
+    <h3 id="loginTitle">Admin log in</h3>
+    <label>Username <input id="user" type="text" autocapitalize="none" autocomplete="username"></label>
+    <label>Password <input id="pass" type="password" autocomplete="current-password"></label>
     <button id="loginBtn" class="btn" style="margin-top:12px">Log in</button>
+    <button id="setupBtn" class="btn hidden" style="margin-top:12px">Create admin account</button>
     <div id="loginMsg" class="msg"></div>
   </section>
 

@@ -32,8 +32,6 @@ create policy "anon insert" on public.expenses
 -- Only emails listed in public.admins count as admin (so a random sign-up sees nothing)
 create table if not exists public.admins (email text primary key);
 alter table public.admins enable row level security;
--- >>> CHANGE THIS to the admin's email, add more rows for more admins
-insert into public.admins (email) values ('admin@example.com') on conflict do nothing;
 
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -63,3 +61,24 @@ create policy "anon upload bills" on storage.objects
 drop policy if exists "admin read bills" on storage.objects;
 create policy "admin read bills" on storage.objects
   for select to authenticated using (bucket_id = 'bills' and public.is_admin());
+
+-- Username + password admin: first account created on the admin page becomes admin
+
+create or replace function public.admin_exists() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.admins)
+$$;
+
+create or replace function public.claim_admin() returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from public.admins) and auth.jwt() ->> 'email' is not null then
+    insert into public.admins (email) values (lower(auth.jwt() ->> 'email'));
+  end if;
+  return public.is_admin();
+end $$;
+
+revoke all on function public.admin_exists() from public;
+revoke all on function public.claim_admin() from public;
+grant execute on function public.admin_exists() to anon, authenticated;
+grant execute on function public.claim_admin() to authenticated;

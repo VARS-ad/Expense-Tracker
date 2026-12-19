@@ -14,11 +14,36 @@ const base = location.href.replace(/admin\.html.*$/, "");
 $("links").innerHTML = CONFIG.PROJECTS.map((p) => { const u = base + "?p=" + encodeURIComponent(p); return `${esc(p)}: <a href="${u}">${esc(u)}</a>`; }).join("<br>");
 
 // ---------- auth ----------
-$("loginBtn").onclick = async () => {
-  const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("pass").value });
-  if (error) { $("loginMsg").className = "msg err"; $("loginMsg").textContent = error.message; return; }
+// Username + password only. Supabase needs an email, so the username is turned into a hidden one
+const toEmail = (u) => u.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "") + "@admin.expensetracker.app";
+const loginErr = (t) => { $("loginMsg").className = "msg err"; $("loginMsg").textContent = t; };
+
+// No admin yet: first account created here becomes the admin
+sb.rpc("admin_exists").then(({ data }) => {
+  if (data === false) {
+    $("loginTitle").textContent = "Create the admin account (one time)";
+    $("loginBtn").classList.add("hidden"); $("setupBtn").classList.remove("hidden");
+    $("pass").autocomplete = "new-password";
+  }
+});
+
+$("setupBtn").onclick = async () => {
+  const u = $("user").value, p = $("pass").value;
+  if (u.trim().length < 3) return loginErr("Username: at least 3 letters");
+  if (p.length < 8) return loginErr("Password: at least 8 characters");
+  const { error } = await sb.auth.signUp({ email: toEmail(u), password: p });
+  if (error) return loginErr(error.message);
+  const { data: ok } = await sb.rpc("claim_admin");
+  if (!ok) { await sb.auth.signOut(); return loginErr("An admin already exists - log in instead"); }
   start();
 };
+
+$("loginBtn").onclick = async () => {
+  const { error } = await sb.auth.signInWithPassword({ email: toEmail($("user").value), password: $("pass").value });
+  if (error) return loginErr(error.message === "Invalid login credentials" ? "Wrong username or password" : error.message);
+  start();
+};
+$("pass").addEventListener("keydown", (e) => { if (e.key === "Enter") ($("setupBtn").classList.contains("hidden") ? $("loginBtn") : $("setupBtn")).click(); });
 $("logout").onclick = async () => { await sb.auth.signOut(); location.reload(); };
 sb.auth.getSession().then(({ data }) => { if (data.session) start(); });
 
