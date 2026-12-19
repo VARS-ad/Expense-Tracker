@@ -15,7 +15,6 @@ const finalCat = (r) => r.final_category || r.category;
 const counts = (r) => r.status !== "rejected";
 const pad = (n) => String(n).padStart(2, "0");
 
-$("phoneLink").href = $("phoneLink").textContent = location.href.replace(/admin\.html.*$/, "");
 
 // ---------- auth: username + password (hidden email behind the scenes) ----------
 const toEmail = (u) => u.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "") + "@admin.expensetracker.app";
@@ -121,49 +120,49 @@ function render() {
   $("bills").innerHTML = list.map((r) => {
     const d = new Date(r.submitted_at);
     const time = `${pad(d.getDate())} ${MONTHS[d.getMonth()]}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    const chk = check(r);
+    const c = check(r);
     const badge = r.status === "approved" ? '<span class="badge b-approved">Approved</span>'
-      : r.status === "rejected" ? '<span class="badge b-rejected">Rejected</span>' : '<span class="badge b-review">To review</span>';
-    const cat = `<select data-id="${r.id}" class="catSel">` + CONFIG.CATEGORIES.map((c) => `<option ${c === finalCat(r) ? "selected" : ""}>${c}</option>`).join("") + "</select>";
+      : r.status === "rejected" ? '<span class="badge b-rejected">Rejected</span>' : "";
+    const cat = `<select data-id="${r.id}" class="catSel">` + CONFIG.CATEGORIES.map((x) => `<option ${x === finalCat(r) ? "selected" : ""}>${x}</option>`).join("") + "</select>";
     const ap = `<button class="ap act" data-a="approve" data-id="${r.id}">Approve</button>`;
     const rj = `<button class="rj act" data-a="reject" data-id="${r.id}">Reject</button>`;
     const acts = r.status === "approved" ? rj : r.status === "rejected" ? ap : ap + rj;
+    const ph = (r._urls || [])[0];
     return `<div class="card bill ${r.status}">
-      <div class="ph">${(r._urls || []).map((u) => `<img src="${u}" data-full="${u}" alt="bill">`).join("")}</div>
-      <div class="info">
-        <div class="lbl2">Entered</div>
-        <div class="amt">${money(r.amount)} <span class="small">AED</span></div>
-        <div class="when">${time}</div>
-        <div class="chk">
-          <div><span class="k">Bill shows</span><span class="v">${chk.bill}</span></div>
-          <div><span class="k">Best</span><span class="v best">${money(chk.best)} AED</span></div>
-        </div>
-        <div class="cmt ${chk.tone}">${chk.note}</div>
+      <div class="b1">
+        ${ph ? `<img class="thumb1" src="${ph}" data-all="${(r._urls || []).join("|")}" alt="bill">` : '<div class="thumb1"></div>'}
+        <div class="b1m"><div class="amt">${money(r.amount)} <span>AED</span></div><div class="when">${time}${(r._urls || []).length > 1 ? " · " + r._urls.length + " photos" : ""}</div></div>
+        ${badge}
       </div>
-      <div class="side">${badge}${cat}${acts}</div>
+      <div class="cmt ${c.tone}">${c.note}</div>
+      <div class="b3">${cat}${acts}</div>
     </div>`;
   }).join("");
 }
 
 // ---------- compare entered amount with what was read from the bill ----------
 function check(r) {
-  if (r.final_amount != null && r.status === "approved") return { bill: r.ocr_amount != null ? money(r.ocr_amount) : "-", best: r.final_amount, note: "Approved at " + money(r.final_amount) + " AED", tone: "good" };
-  if (r.status === "new" || (r.ocr_amount == null && r.status !== "analyzed")) return { bill: "reading...", best: r.amount, note: "Reading the bill", tone: "" };
-  if (r.ocr_amount == null) return { bill: "not readable", best: r.amount, note: "Could not read the total - check the photo", tone: "warn" };
-  const diff = r.ocr_amount - r.amount, rel = Math.abs(diff) / r.amount;
-  if (Math.abs(diff) < 0.01) return { bill: money(r.ocr_amount), best: r.amount, note: "Matches the bill", tone: "good" };
-  if (rel <= 0.10) return { bill: money(r.ocr_amount), best: r.ocr_amount, note: `Bill is ${money(Math.abs(diff))} ${diff > 0 ? "higher" : "lower"} than entered - check the photo`, tone: "warn" };
-  return { bill: money(r.ocr_amount), best: r.amount, note: "Bill reading unclear - check the photo", tone: "warn" };
+  if (r.status === "new") return { note: "Reading the bill...", tone: "" };
+  if (r.ocr_amount == null) return { note: "Bill total not readable", tone: "warn" };
+  const diff = r.ocr_amount - r.amount;
+  if (Math.abs(diff) < 0.01) return { note: "&#10003; Matches the bill", tone: "good" };
+  if (Math.abs(diff) / r.amount > 0.10) return { note: "Bill not clear - check the photo", tone: "warn" };
+  return { note: `&#9888; Bill shows ${money(r.ocr_amount)} (${money(Math.abs(diff))} ${diff > 0 ? "more" : "less"})`, tone: "warn" };
 }
+
+// full-size photo; tap the photo to see the next page
+let viewerList = [], viewerIdx = 0;
+function openViewer(list) { viewerList = list; viewerIdx = 0; $("viewerImg").src = list[0]; $("viewer").classList.remove("hidden"); }
 
 // ---------- actions ----------
 document.addEventListener("click", async (e) => {
   const t = e.target;
-  if (t.tagName === "IMG" && t.dataset.full) { $("viewerImg").src = t.dataset.full; $("viewer").classList.remove("hidden"); return; }
+  if (t.tagName === "IMG" && t.dataset.all) { openViewer(t.dataset.all.split("|")); return; }
   if (t.id === "closeViewer") { $("viewer").classList.add("hidden"); return; }
+  if (t.id === "viewerImg" && viewerList.length > 1) { viewerIdx = (viewerIdx + 1) % viewerList.length; $("viewerImg").src = viewerList[viewerIdx]; return; }
   if (!t.classList.contains("act")) return;
   const r = rows.find((x) => String(x.id) === t.dataset.id);
-  if (t.dataset.a === "approve") await save(r, { status: "approved", final_category: finalCat(r), final_amount: check(r).best });
+  if (t.dataset.a === "approve") await save(r, { status: "approved", final_category: finalCat(r), final_amount: r.amount });
   if (t.dataset.a === "reject") await save(r, { status: "rejected" });
 });
 document.addEventListener("change", async (e) => {
@@ -200,7 +199,7 @@ async function readNewBills() {
 }
 
 // ---------- export ----------
-$("csv").onclick = () => {
+if ($("csv")) $("csv").onclick = () => {
   const list = rows.filter(inPeriod);
   const head = ["date", "time", "category", "amount_aed", "amount_on_bill", "vendor", "status", "phone"];
   const lines = list.map((r) => { const d = new Date(r.submitted_at); return [`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, `${pad(d.getHours())}:${pad(d.getMinutes())}`, finalCat(r), finalAmt(r), r.ocr_amount, r.ocr_vendor, r.status, r.worker]
