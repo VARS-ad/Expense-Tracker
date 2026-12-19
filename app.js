@@ -18,7 +18,7 @@
     if (!device) { device = "phone-" + Math.random().toString(36).slice(2, 7); localStorage.setItem("et_device", device); }
   } catch (e) {}
 
-  var bills = [];      // bills added but not yet submitted
+  var pending = null;  // bill waiting for "Are you sure?"
   var photos = [];     // photos of the bill being entered now
   var category = "";
 
@@ -28,17 +28,7 @@
     for (var i = 0; i < SCREENS.length; i++) $(SCREENS[i]).className = $(SCREENS[i]).className.replace(/\s*hidden/g, "") + (SCREENS[i] === id ? "" : " hidden");
     window.scrollTo(0, 0);
   }
-  function total(list) { var t = 0; for (var i = 0; i < list.length; i++) t += list[i].amount; return t.toFixed(2); }
-  function plural(n) { return n + (n === 1 ? " bill" : " bills"); }
-
-  function showStart() {
-    var n = bills.length;
-    $("added").innerHTML = n ? (plural(n) + " added - " + total(bills) + " AED") : "";
-    $("added").className = n ? "added" : "added hidden";
-    $("submitAdded").innerHTML = "Submit " + plural(n);
-    $("submitAdded").className = n ? "go" : "go hidden";
-    show("s1");
-  }
+  function showStart() { show("s1"); }
 
   // ---------- categories ----------
   var cats = $("cats");
@@ -164,44 +154,37 @@
     for (var k = 0; k < all.length; k++) all[k].className = "";
   }
 
-  // take what is on screen 2 as a bill, or show what is missing
-  function takeCurrent() {
+  // check screen 2 and build the bill, or show what is missing
+  function readCurrent() {
     var amount = parseFloat($("amount").value);
-    if (!(amount > 0)) { msg("Please enter the amount"); return false; }
-    if (!category) { msg("Please choose a category"); return false; }
-    bills.push({ id: uid(), worker: device, project: project, amount: amount, category: category,
-      photos: photos.slice(0), at: new Date().toISOString() });
-    clearCurrent();
-    return true;
+    if (!(amount > 0)) { msg("Please enter the amount"); return null; }
+    if (!category) { msg("Please choose a category"); return null; }
+    return { id: uid(), worker: device, project: project, amount: amount, category: category,
+      photos: photos.slice(0), at: new Date().toISOString() };
   }
 
-  $("addBtn").onclick = function () { if (takeCurrent()) showStart(); };
   $("backBtn").onclick = function () { clearCurrent(); showStart(); };
-  $("submitBtn").onclick = function () { if (takeCurrent()) askConfirm(); };
-  $("submitAdded").onclick = askConfirm;
-
-  function askConfirm() {
-    $("confirmInfo").innerHTML = plural(bills.length) + " - total " + total(bills) + " AED";
+  $("submitBtn").onclick = function () {
+    pending = readCurrent();
+    if (!pending) return;
+    $("confirmInfo").innerHTML = pending.category + " - " + pending.amount.toFixed(2) + " AED";
     show("s3");
-  }
-  $("noBtn").onclick = showStart;
+  };
+  // "No" goes back to the same bill, nothing lost
+  $("noBtn").onclick = function () { pending = null; show("s2"); };
 
   $("yesBtn").onclick = function () {
-    var list = bills.slice(0), i = 0, queued = 0;
+    var bill = pending; if (!bill) return;
+    pending = null;
     show("s4");
-    function next() {
-      if (i >= list.length) {
-        bills = []; showQ();
-        $("doneMsg").innerHTML = queued ? "Saved on phone - will send when there is signal" : "Thank you, submitted";
-        show("done"); return;
-      }
-      $("progress").innerHTML = (i + 1) + " of " + list.length;
-      send(list[i], function (err) {
-        if (err) { var q = getQ(); q.push(list[i]); if (setQ(q)) queued++; }
-        i++; next();
-      });
-    }
-    next();
+    send(bill, function (err) {
+      var queued = false;
+      if (err) { var q = getQ(); q.push(bill); queued = setQ(q); showQ(); }
+      if (err && !queued) { show("s2"); msg("Could not send. Please try again"); return; }
+      clearCurrent();
+      $("doneMsg").innerHTML = queued ? "Saved on phone - will send when there is signal" : "Thank you, submitted";
+      show("done");
+    });
   };
 
   $("again").onclick = showStart;
