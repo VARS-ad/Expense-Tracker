@@ -69,3 +69,7 @@ td img { width: 64px; height: 64px; object-fit: cover; border-radius: 4px; curso
 .hist .ok { color: #1f6f43; font-weight: bold; }
 .hist .wait { color: #a15c00; }
 .confirm .q { line-height: 1.35; margin-bottom: 36px; }
+.h { margin: 16px 0 12px; font-size: 22px; }
+.empty { color: #5b665f; text-align: center; padding: 30px 0; }
+#s5 .go { margin-top: 20px; }
+#history { margin-top: 0; }

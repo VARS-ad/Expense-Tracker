@@ -23,12 +23,14 @@
   var category = "";
 
   // ---------- screens ----------
-  var SCREENS = ["s1", "s2", "s3", "s4", "done"];
+  var SCREENS = ["s1", "s2", "s3", "s4", "s5", "done"];
   function show(id) {
     for (var i = 0; i < SCREENS.length; i++) $(SCREENS[i]).className = $(SCREENS[i]).className.replace(/\s*hidden/g, "") + (SCREENS[i] === id ? "" : " hidden");
     window.scrollTo(0, 0);
   }
-  function showStart() { drawHistory(); show("s1"); }
+  function showStart() { show("s1"); }
+  $("openHistory").onclick = function () { drawHistory(); show("s5"); };
+  $("closeHistory").onclick = showStart;
 
   // ---------- history of what this phone sent (kept on the phone) ----------
   var HKEY = "et_history_v1";
@@ -51,8 +53,8 @@
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function drawHistory() {
     var h = getH();
-    if (!h.length) { $("history").innerHTML = ""; return; }
-    var html = '<div class="lbl">Submitted</div><table class="hist"><tr><th>Date</th><th>Category</th><th class="num">AED</th><th></th></tr>';
+    if (!h.length) { $("history").innerHTML = '<p class="empty">Nothing submitted yet</p>'; return; }
+    var html = '<table class="hist"><tr><th>Date</th><th>Category</th><th class="num">AED</th><th></th></tr>';
     for (var i = 0; i < h.length; i++) {
       var d = new Date(h[i].at);
       html += "<tr><td>" + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) +

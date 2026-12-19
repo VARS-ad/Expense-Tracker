@@ -24,7 +24,7 @@
       <span>Take photo of bill</span>
       <input id="photos" type="file" accept="image/*" capture="environment">
     </label>
-    <div id="history"></div>
+    <button id="openHistory" type="button" class="go alt">Submitted history</button>
   </section>
 
   <!-- Step 2: amount + category -->
@@ -51,6 +51,13 @@
 
   <!-- Sending -->
   <section id="s4" class="hidden done"><div class="done-msg">Sending...</div><div id="progress" class="small"></div></section>
+
+  <!-- History -->
+  <section id="s5" class="hidden">
+    <h2 class="h">Submitted history</h2>
+    <div id="history"></div>
+    <button id="closeHistory" type="button" class="go">Back</button>
+  </section>
 
   <!-- Done -->
   <section id="done" class="hidden done">
