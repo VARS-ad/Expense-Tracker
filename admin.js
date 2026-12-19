@@ -115,6 +115,11 @@ function render() {
   $("kBills").textContent = live.length;
   $("kReview").textContent = list.filter((r) => r.status === "new" || r.status === "analyzed").length;
 
+  // demo data: show the clean-up button only while demo bills exist
+  const demo = rows.filter((r) => r.worker === "demo").length;
+  $("clearDemo").textContent = `Delete demo data (${demo} bills)`;
+  $("clearDemo").classList.toggle("hidden", !demo);
+
   // bill cards
   if (!list.length) { $("bills").innerHTML = '<div class="card empty">No bills in this period</div>'; return; }
   $("bills").innerHTML = list.map((r) => {
@@ -153,6 +158,15 @@ function check(r) {
 // full-size photo; tap the photo to see the next page
 let viewerList = [], viewerIdx = 0;
 function openViewer(list) { viewerList = list; viewerIdx = 0; $("viewerImg").src = list[0]; $("viewer").classList.remove("hidden"); }
+
+$("clearDemo").onclick = async () => {
+  if (!confirm("Delete all demo bills? Real bills are not touched.")) return;
+  $("clearDemo").disabled = true; $("clearDemo").textContent = "Deleting...";
+  const { error } = await sb.from("expenses").delete().eq("worker", "demo");
+  $("clearDemo").disabled = false;
+  if (error) { alert(error.message); return; }
+  rows = rows.filter((r) => r.worker !== "demo"); render();
+};
 
 // ---------- actions ----------
 document.addEventListener("click", async (e) => {

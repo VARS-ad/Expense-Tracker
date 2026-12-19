@@ -77,3 +77,5 @@
 .b3 select { flex: 1.2; min-width: 0; width: auto; margin: 0; padding: 10px; font-size: 15px; border-radius: 12px; }
 .b3 button { flex: 1; padding: 10px 6px; font-size: 15px; border-radius: 12px; border: 0; font-weight: 600; }
 .bill.approved .b3 button, .bill.rejected .b3 button { flex: 0.8; }
+.clear-demo { display: block; margin: 24px auto 40px; background: none; border: 0; color: #e5484d; font-size: 15px; text-decoration: underline; }
+.clear-demo.hidden { display: none; }
