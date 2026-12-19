@@ -79,3 +79,7 @@
 .bill.approved .b3 button, .bill.rejected .b3 button { flex: 0.8; }
 .clear-demo { display: block; margin: 24px auto 40px; background: none; border: 0; color: #e5484d; font-size: 15px; text-decoration: underline; }
 .clear-demo.hidden { display: none; }
+
+/* keep the total column visible at the right edge */
+.pivot th.tot, .pivot td.tot { position: sticky; right: 0; z-index: 1; background: #f3eeff; box-shadow: -6px 0 8px -6px rgba(20,22,58,.15); }
+.pivot th, .pivot td { padding: 10px 10px; }

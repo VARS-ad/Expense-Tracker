@@ -94,13 +94,13 @@ function render() {
 
   // columns: each day (daily) or each month (monthly) that has bills
   const keyOf = (r) => { const d = new Date(r.submitted_at); return view === "daily" ? d.getDate() : d.getMonth(); };
-  const cols = [...new Set(live.map(keyOf))].sort((a, b) => a - b);
+  const cols = view === "monthly" ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] : [...new Set(live.map(keyOf))].sort((a, b) => a - b);
   const colName = (k) => (view === "daily" ? pad(k) + " " + MONTHS[m] : MONTHS[k]);
   const grid = {}; CONFIG.CATEGORIES.forEach((c) => (grid[c] = {}));
   live.forEach((r) => { const c = grid[finalCat(r)] ? finalCat(r) : "Others"; const k = keyOf(r); grid[c][k] = (grid[c][k] || 0) + finalAmt(r); });
 
   const cell = (v, cls = "") => `<td class="${cls}${v ? "" : " zero"}">${v ? money(v) : "-"}</td>`;
-  const totLabel = view === "daily" ? "Month total" : "Year total";
+  const totLabel = view === "daily" ? "Month total" : "Year total";  // pinned on the right
   let h = `<tr><th>Category</th>${cols.map((k) => `<th>${colName(k)}</th>`).join("")}<th class="tot">${totLabel}</th></tr>`;
   const colTot = {}; let grand = 0;
   CONFIG.CATEGORIES.forEach((c) => {
