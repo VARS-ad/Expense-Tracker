@@ -39,3 +39,4 @@ td img { width: 64px; height: 64px; object-fit: cover; border-radius: 4px; curso
 .hidden { display: none; }
 #viewer { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: rgba(0,0,0,.85); text-align: center; }
 #viewer img { max-width: 95%; max-height: 95%; margin-top: 2%; }
+#projLabel { margin: 4px 0 8px; color: #1f6f43; font-weight: bold; }

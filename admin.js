@@ -10,6 +10,8 @@ const finalAmt = (r) => Number(r.final_amount ?? r.amount);
 const finalCat = (r) => r.final_category || r.category;
 
 CONFIG.PROJECTS.forEach((p) => $("fProject").add(new Option(p, p)));
+const base = location.href.replace(/admin\.html.*$/, "");
+$("links").innerHTML = CONFIG.PROJECTS.map((p) => { const u = base + "?p=" + encodeURIComponent(p); return `${esc(p)}: <a href="${u}">${esc(u)}</a>`; }).join("<br>");
 
 // ---------- auth ----------
 $("loginBtn").onclick = async () => {

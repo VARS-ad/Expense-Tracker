@@ -6,12 +6,21 @@
   var photos = []; // array of {blob, dataUrl}
 
   // ---------- setup ----------
-  var sel = $("project");
-  for (var i = 0; i < CONFIG.PROJECTS.length; i++) {
-    var o = document.createElement("option");
-    o.value = o.text = CONFIG.PROJECTS[i];
-    sel.appendChild(o);
-  }
+  // Project is set by the admin through the link (?p=Project%20A) and remembered on the phone
+  var project = CONFIG.PROJECTS[0];
+  try {
+    var m = location.search.match(/[?&]p=([^&]+)/);
+    if (m) { project = decodeURIComponent(m[1].replace(/\+/g, " ")); localStorage.setItem("et_project", project); }
+    else if (localStorage.getItem("et_project")) project = localStorage.getItem("et_project");
+  } catch (e) {}
+  $("projLabel").textContent = project;
+
+  // anonymous id per phone, so admin can tell phones apart without names
+  var device = "";
+  try {
+    device = localStorage.getItem("et_device") || "";
+    if (!device) { device = "phone-" + Math.random().toString(36).slice(2, 7); localStorage.setItem("et_device", device); }
+  } catch (e) {}
   var cats = $("cats");
   for (var j = 0; j < CONFIG.CATEGORIES.length; j++) {
     (function (c) {
@@ -26,10 +35,6 @@
       cats.appendChild(b);
     })(CONFIG.CATEGORIES[j]);
   }
-  try {
-    $("worker").value = localStorage.getItem("et_worker") || "";
-    var lp = localStorage.getItem("et_project"); if (lp) sel.value = lp;
-  } catch (e) {}
 
   // ---------- photos: shrink before upload (old phones, slow data) ----------
   $("photos").onchange = function (ev) {
@@ -127,11 +132,10 @@
     if (!(amount > 0)) return msg("Please enter the amount", false);
 
     var entry = {
-      id: uid(), worker: $("worker").value.trim(), project: sel.value,
+      id: uid(), worker: device, project: project,
       amount: amount, category: category,
       photos: photos.map(function (p) { return p.dataUrl; }), at: new Date().toISOString()
     };
-    try { localStorage.setItem("et_worker", entry.worker); localStorage.setItem("et_project", entry.project); } catch (er) {}
 
     $("submit").disabled = true; msg("Sending...", true);
     send(entry, function (err) {
