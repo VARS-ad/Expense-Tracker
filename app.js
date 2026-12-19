@@ -91,7 +91,7 @@
     function insert() {
       var row = {
         client_id: entry.id, worker: entry.worker, project: entry.project,
-        amount: entry.amount, category: entry.category, note: entry.note,
+        amount: entry.amount, category: entry.category,
         photo_paths: paths, submitted_at: entry.at
       };
       req("POST", "/rest/v1/expenses?on_conflict=client_id", JSON.stringify(row),
@@ -128,7 +128,7 @@
 
     var entry = {
       id: uid(), worker: $("worker").value.trim(), project: sel.value,
-      amount: amount, category: category, note: $("note").value.trim(),
+      amount: amount, category: category,
       photos: photos.map(function (p) { return p.dataUrl; }), at: new Date().toISOString()
     };
     try { localStorage.setItem("et_worker", entry.worker); localStorage.setItem("et_project", entry.project); } catch (er) {}
@@ -150,7 +150,7 @@
 
   function reset() {
     photos = []; category = "";
-    $("thumbs").innerHTML = ""; $("amount").value = ""; $("note").value = ""; $("photos").value = "";
+    $("thumbs").innerHTML = ""; $("amount").value = ""; $("photos").value = "";
     var all = cats.getElementsByTagName("button");
     for (var k = 0; k < all.length; k++) all[k].className = "";
   }
