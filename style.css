@@ -54,3 +54,10 @@ td img { width: 64px; height: 64px; object-fit: cover; border-radius: 4px; curso
 .confirm .q { font-size: 24px; font-weight: bold; margin-bottom: 12px; }
 .confirm .small { font-size: 18px; margin-bottom: 30px; }
 .thumbs img { width: 96px; height: 96px; }
+.thumb { position: relative; float: left; margin: 10px 12px 0 0; }
+.thumb img { display: block; width: 110px; height: 110px; object-fit: cover; border-radius: 6px; border: 1px solid #ccc; margin: 0; }
+.thumb .del { position: absolute; top: -10px; right: -10px; width: 34px; height: 34px; padding: 0; border-radius: 17px; border: 2px solid #fff; background: #d32f2f; color: #fff; font-size: 18px; line-height: 30px; font-weight: bold; }
+.viewer { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; z-index: 10; text-align: center; overflow: auto; }
+.viewer img { max-width: 100%; margin-top: 60px; }
+.viewer .close { position: fixed; top: 14px; right: 14px; width: 46px; height: 46px; border-radius: 23px; border: 0; background: #fff; color: #000; font-size: 24px; z-index: 11; }
+.viewer.hidden { display: none; }

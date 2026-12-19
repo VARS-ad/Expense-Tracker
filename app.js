@@ -59,6 +59,25 @@
     $("morePhotos").value = "";
   };
 
+  // thumbnails: tap to see full size, red X to delete
+  function drawThumbs() {
+    var box = $("thumbs"); box.innerHTML = "";
+    for (var i = 0; i < photos.length; i++) {
+      (function (idx) {
+        var wrap = document.createElement("div"); wrap.className = "thumb";
+        var img = document.createElement("img"); img.src = photos[idx];
+        img.onclick = function () { $("viewerImg").src = photos[idx]; $("viewer").className = "viewer"; };
+        var del = document.createElement("button"); del.type = "button"; del.className = "del"; del.innerHTML = "&#10005;";
+        del.onclick = function () {
+          photos.splice(idx, 1);
+          if (!photos.length) { clearCurrent(); showStart(); } else drawThumbs();
+        };
+        wrap.appendChild(img); wrap.appendChild(del); box.appendChild(wrap);
+      })(i);
+    }
+  }
+  $("closeViewer").onclick = function () { $("viewer").className = "viewer hidden"; $("viewerImg").src = ""; };
+
   function shrink(file, done) {
     var reader = new FileReader();
     reader.onload = function () {
@@ -70,7 +89,7 @@
         c.getContext("2d").drawImage(img, 0, 0, w, h);
         var dataUrl = c.toDataURL("image/jpeg", 0.72);
         photos.push(dataUrl);
-        var t = document.createElement("img"); t.src = dataUrl; $("thumbs").appendChild(t);
+        drawThumbs();
         if (done) done();
       };
       img.src = reader.result;
@@ -163,7 +182,6 @@
       photos: photos.slice(0), at: new Date().toISOString() };
   }
 
-  $("backBtn").onclick = function () { clearCurrent(); showStart(); };
   $("submitBtn").onclick = function () {
     pending = readCurrent();
     if (!pending) return;
