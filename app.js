@@ -99,8 +99,12 @@
         amount: entry.amount, category: entry.category,
         photo_paths: paths, submitted_at: entry.at
       };
-      req("POST", "/rest/v1/expenses?on_conflict=client_id", JSON.stringify(row),
-        { "Content-Type": "application/json", "Prefer": "return=minimal,resolution=ignore-duplicates" }, cb);
+      req("POST", "/rest/v1/expenses", JSON.stringify(row),
+        { "Content-Type": "application/json", "Prefer": "return=minimal" }, function (err, x) {
+          // 409 = this bill was already saved on an earlier try - count it as sent
+          if (err && x && x.status === 409) err = null;
+          cb(err);
+        });
     }
     next();
   }
