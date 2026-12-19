@@ -61,3 +61,30 @@
   .nav { justify-content: space-between; }
   .kpi .v { font-size: 18px; }
 }
+
+/* bill card v2: photo | details | category + actions */
+.bill { display: flex; gap: 16px; }
+.bill .info { flex: 1; min-width: 0; }
+.bill .lbl2 { font-size: 12px; color: #8a8ca3; text-transform: uppercase; letter-spacing: .4px; }
+.bill .amt { font-size: 26px; font-weight: 700; line-height: 1.15; }
+.bill .when { font-size: 14px; color: #8a8ca3; margin-top: 2px; }
+.bill .chk { margin-top: 10px; font-size: 15px; }
+.bill .chk div { display: flex; gap: 10px; padding: 2px 0; }
+.bill .chk .k { color: #6b6d85; min-width: 80px; }
+.bill .chk .v { font-weight: 600; }
+.bill .chk .best { color: #5b21f5; }
+.bill .cmt { margin-top: 8px; font-size: 14px; padding: 7px 10px; border-radius: 10px; display: inline-block; background: #f4f4f8; color: #4b4d63; }
+.bill .cmt.good { background: #f0eaff; color: #4a12e0; }
+.bill .cmt.warn { background: #fff4e0; color: #9a5800; }
+.bill .side { flex: 0 0 170px; display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.bill .side .badge { align-self: flex-end; }
+.bill .side select { width: 100%; margin: 0; }
+.bill .side button { width: 100%; max-width: none; padding: 11px; font-size: 16px; border-radius: 12px; border: 0; font-weight: 600; }
+.bill .acts { display: none; }
+@media (max-width: 600px) {
+  .bill { flex-wrap: wrap; }
+  .bill .side { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; }
+  .bill .side .badge { order: -1; flex: 0 0 auto; align-self: flex-start; margin-right: 100%; }
+  .bill .side select { flex: 1 1 100%; }
+  .bill .side button { flex: 1; }
+}

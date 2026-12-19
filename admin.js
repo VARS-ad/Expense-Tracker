@@ -120,29 +120,40 @@ function render() {
   if (!list.length) { $("bills").innerHTML = '<div class="card empty">No bills in this period</div>'; return; }
   $("bills").innerHTML = list.map((r) => {
     const d = new Date(r.submitted_at);
-    const when = `${pad(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    const amtFlag = r.ocr_amount != null && Math.abs(r.ocr_amount - r.amount) > Math.max(1, r.amount * 0.01);
-    const read = r.ocr_amount != null
-      ? `Bill says <span class="${amtFlag ? "flag" : "okc"}">${money(r.ocr_amount)} ${amtFlag ? "⚠ different" : "✓"}</span>${r.ocr_vendor ? " · " + esc(r.ocr_vendor) : ""}`
-      : "Reading bill...";
+    const time = `${pad(d.getDate())} ${MONTHS[d.getMonth()]}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const chk = check(r);
     const badge = r.status === "approved" ? '<span class="badge b-approved">Approved</span>'
       : r.status === "rejected" ? '<span class="badge b-rejected">Rejected</span>' : '<span class="badge b-review">To review</span>';
     const cat = `<select data-id="${r.id}" class="catSel">` + CONFIG.CATEGORIES.map((c) => `<option ${c === finalCat(r) ? "selected" : ""}>${c}</option>`).join("") + "</select>";
-    const acts = r.status === "approved"
-      ? `<button class="rj act" data-a="reject" data-id="${r.id}">Reject</button>`
-      : r.status === "rejected"
-        ? `<button class="ap act" data-a="approve" data-id="${r.id}">Approve</button>`
-        : `<button class="ap act" data-a="approve" data-id="${r.id}">Approve</button><button class="rj act" data-a="reject" data-id="${r.id}">Reject</button>`;
+    const ap = `<button class="ap act" data-a="approve" data-id="${r.id}">Approve</button>`;
+    const rj = `<button class="rj act" data-a="reject" data-id="${r.id}">Reject</button>`;
+    const acts = r.status === "approved" ? rj : r.status === "rejected" ? ap : ap + rj;
     return `<div class="card bill ${r.status}">
       <div class="ph">${(r._urls || []).map((u) => `<img src="${u}" data-full="${u}" alt="bill">`).join("")}</div>
       <div class="info">
-        <div class="btop"><div class="amt">${money(r.amount)} <span class="small">AED</span></div>${badge}</div>
-        <div class="when">${when}</div>
-        <div class="read">${read}</div>
-        ${cat}
-        <div class="acts">${acts}</div>
-      </div></div>`;
+        <div class="lbl2">Entered</div>
+        <div class="amt">${money(r.amount)} <span class="small">AED</span></div>
+        <div class="when">${time}</div>
+        <div class="chk">
+          <div><span class="k">Bill shows</span><span class="v">${chk.bill}</span></div>
+          <div><span class="k">Best</span><span class="v best">${money(chk.best)} AED</span></div>
+        </div>
+        <div class="cmt ${chk.tone}">${chk.note}</div>
+      </div>
+      <div class="side">${badge}${cat}${acts}</div>
+    </div>`;
   }).join("");
+}
+
+// ---------- compare entered amount with what was read from the bill ----------
+function check(r) {
+  if (r.final_amount != null && r.status === "approved") return { bill: r.ocr_amount != null ? money(r.ocr_amount) : "-", best: r.final_amount, note: "Approved at " + money(r.final_amount) + " AED", tone: "good" };
+  if (r.status === "new" || (r.ocr_amount == null && r.status !== "analyzed")) return { bill: "reading...", best: r.amount, note: "Reading the bill", tone: "" };
+  if (r.ocr_amount == null) return { bill: "not readable", best: r.amount, note: "Could not read the total - check the photo", tone: "warn" };
+  const diff = r.ocr_amount - r.amount, rel = Math.abs(diff) / r.amount;
+  if (Math.abs(diff) < 0.01) return { bill: money(r.ocr_amount), best: r.amount, note: "Matches the bill", tone: "good" };
+  if (rel <= 0.10) return { bill: money(r.ocr_amount), best: r.ocr_amount, note: `Bill is ${money(Math.abs(diff))} ${diff > 0 ? "higher" : "lower"} than entered - check the photo`, tone: "warn" };
+  return { bill: money(r.ocr_amount), best: r.amount, note: "Bill reading unclear - check the photo", tone: "warn" };
 }
 
 // ---------- actions ----------
@@ -152,7 +163,7 @@ document.addEventListener("click", async (e) => {
   if (t.id === "closeViewer") { $("viewer").classList.add("hidden"); return; }
   if (!t.classList.contains("act")) return;
   const r = rows.find((x) => String(x.id) === t.dataset.id);
-  if (t.dataset.a === "approve") await save(r, { status: "approved", final_category: finalCat(r), final_amount: r.final_amount ?? r.amount });
+  if (t.dataset.a === "approve") await save(r, { status: "approved", final_category: finalCat(r), final_amount: check(r).best });
   if (t.dataset.a === "reject") await save(r, { status: "rejected" });
 });
 document.addEventListener("change", async (e) => {
