@@ -19,11 +19,23 @@
 
   // ---------- screens ----------
   var SCREENS = ["s1", "s2", "s3", "s4", "s5", "done"];
+  // header: title + back arrow per screen
+  var TOP = { s1: ["New expense", null], s2: ["New expense", "s1"], s3: ["New expense", "s2"], s4: ["Sending", null], s5: ["History", "s1"], done: ["Done", null] };
+  var current = "s1";
   function show(id) {
     for (var i = 0; i < SCREENS.length; i++) $(SCREENS[i]).className = $(SCREENS[i]).className.replace(/\s*hidden/g, "") + (SCREENS[i] === id ? "" : " hidden");
+    current = id;
+    $("topTitle").innerHTML = TOP[id][0];
+    $("topBack").className = TOP[id][1] ? "icon-btn" : "icon-btn hidden";
     window.scrollTo(0, 0);
   }
   function showStart() { show("s1"); }
+  $("topBack").onclick = function () {
+    var to = TOP[current][1]; if (!to) return;
+    if (current === "s2") clearCurrent();
+    if (current === "s3") pending = null;
+    show(to);
+  };
   $("openHistory").onclick = function () { drawHistory(); show("s5"); };
   $("closeHistory").onclick = showStart;
 
@@ -49,14 +61,14 @@
   function drawHistory() {
     var h = getH();
     if (!h.length) { $("history").innerHTML = '<p class="empty">Nothing submitted yet</p>'; return; }
-    var html = '<table class="hist"><tr><th>Date</th><th>Category</th><th class="num">AED</th><th></th></tr>';
+    var html = '<div class="list">';
     for (var i = 0; i < h.length; i++) {
-      var d = new Date(h[i].at);
-      html += "<tr><td>" + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) +
-        "</td><td>" + h[i].category + '</td><td class="num">' + money(h[i].amount) + "</td><td>" +
-        (h[i].status === "sent" ? '<span class="ok">&#10003;</span>' : '<span class="wait" title="waiting for signal">&#8987;</span>') + "</td></tr>";
+      var d = new Date(h[i].at), ok = h[i].status === "sent";
+      html += '<div class="li"><div class="li-ico ' + (ok ? "ok" : "wait") + '">' + (ok ? "&#10003;" : "&#8987;") + '</div>' +
+        '<div class="li-main"><div class="li-t">' + h[i].category + '</div><div class="li-s">' + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + (ok ? "" : " - waiting for signal") + '</div></div>' +
+        '<div class="li-amt">' + money(h[i].amount) + ' <span>AED</span></div></div>';
     }
-    $("history").innerHTML = html + "</table>";
+    $("history").innerHTML = html + "</div>";
   }
 
   // ---------- categories ----------
@@ -214,6 +226,11 @@
   $("submitBtn").onclick = function () {
     pending = readCurrent();
     if (!pending) return;
+    var mp = money(pending.amount).split(".");
+    $("heroCat").innerHTML = pending.category;
+    $("heroAmt").innerHTML = mp[0] + '<span class="dec">.' + mp[1] + ' AED</span>';
+    var nd = new Date();
+    $("heroDate").innerHTML = pad(nd.getDate()) + "/" + pad(nd.getMonth() + 1) + "/" + nd.getFullYear() + " - " + photos.length + (photos.length === 1 ? " photo" : " photos");
     $("confirmQ").innerHTML = "Are you sure you want to submit " + pending.category + " " + money(pending.amount) + " dirhams?";
     show("s3");
   };

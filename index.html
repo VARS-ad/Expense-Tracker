@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f4f4f8">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Expenses">
@@ -12,56 +12,76 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
 </head>
-<body>
-<header class="bar">Expense Tracker</header>
+<body class="app">
+<header class="top">
+  <button id="topBack" type="button" class="icon-btn hidden" aria-label="Back">
+    <svg width="24" height="24" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#14163a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div id="topTitle" class="top-title">New expense</div>
+</header>
 <main class="wrap">
   <!-- Step 1: photo -->
   <section id="s1">
-    <label class="photo-big">
-      <span class="cam">&#128247;</span>
-      <span>Take photo of bill</span>
+    <div class="steps"><span class="dot on">1</span><span class="of">of</span><span class="dot">3</span></div>
+    <h1 class="hl">Take a photo of your bill</h1>
+    <p class="sub">Make sure the total amount is clear in the photo</p>
+    <label class="photo-card">
+      <span class="cam-ico"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="#fff" stroke-width="1.8"/></svg></span>
+      <span class="pc-t">Take photo</span>
+      <span class="pc-s">Opens your camera</span>
       <input id="photos" type="file" accept="image/*" capture="environment">
     </label>
-    <button id="openHistory" type="button" class="go alt">Submitted history</button>
+    <button id="openHistory" type="button" class="pill">Submitted history <span class="arr">&#8250;</span></button>
   </section>
 
   <!-- Step 2: amount + category -->
   <section id="s2" class="hidden">
+    <div class="steps"><span class="dot past">1</span><span class="dot on">2</span><span class="of">of</span><span class="dot">3</span></div>
+    <h1 class="hl">How much and what for?</h1>
     <div id="thumbs" class="thumbs"></div>
-    <label class="addpage">+ Add another page of this bill
+    <label class="addpage">+ Add another page
       <input id="morePhotos" type="file" accept="image/*" capture="environment">
     </label>
-    <label>Amount (AED)
-      <input id="amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
-    </label>
-    <div class="lbl">Category</div>
+    <div class="field-lbl">Amount</div>
+    <div class="amount-row"><span class="cur">AED</span><input id="amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></div>
+    <div class="field-lbl">Category</div>
     <div id="cats" class="cats"></div>
     <div id="msg" class="msg"></div>
-    <button id="submitBtn" type="button" class="go">Submit</button>
+    <button id="submitBtn" type="button" class="go">Continue</button>
   </section>
 
   <!-- Step 3: confirm -->
-  <section id="s3" class="hidden confirm">
-    <div id="confirmQ" class="q"></div>
+  <section id="s3" class="hidden">
+    <div class="steps"><span class="dot past">1</span><span class="dot past">2</span><span class="dot on">3</span><span class="of">of</span><span class="dot">3</span></div>
+    <h1 class="hl">Review and submit</h1>
+    <div class="hero">
+      <div id="heroCat" class="hero-cat"></div>
+      <div id="heroAmt" class="hero-amt"></div>
+      <div id="heroDate" class="hero-date"></div>
+    </div>
+    <p id="confirmQ" class="q"></p>
     <button id="yesBtn" type="button" class="go">Yes, submit</button>
     <button id="noBtn" type="button" class="go alt">No, go back</button>
   </section>
 
   <!-- Sending -->
-  <section id="s4" class="hidden done"><div class="done-msg">Sending...</div><div id="progress" class="small"></div></section>
+  <section id="s4" class="hidden done"><div class="spinner"></div><div class="done-msg">Sending...</div><div id="progress" class="small"></div></section>
 
   <!-- History -->
   <section id="s5" class="hidden">
-    <h2 class="h">Submitted history</h2>
+    <h1 class="hl">Submitted history</h1>
     <div id="history"></div>
     <button id="closeHistory" type="button" class="go">Back</button>
   </section>
 
   <!-- Done -->
   <section id="done" class="hidden done">
-    <div class="tick">&#10003;</div>
+    <div class="tick"><svg width="46" height="46" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <div id="doneMsg" class="done-msg">Thank you, submitted</div>
     <button id="again" type="button" class="go">Back to start</button>
   </section>

@@ -136,7 +136,7 @@ function render() {
     return `<div class="card bill ${r.status}">
       <div class="ph">${(r._urls || []).map((u) => `<img src="${u}" data-full="${u}" alt="bill">`).join("")}</div>
       <div class="info">
-        <div class="top"><div class="amt">${money(r.amount)} <span class="small">AED</span></div>${badge}</div>
+        <div class="btop"><div class="amt">${money(r.amount)} <span class="small">AED</span></div>${badge}</div>
         <div class="when">${when}</div>
         <div class="read">${read}</div>
         ${cat}

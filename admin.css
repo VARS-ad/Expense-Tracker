@@ -35,7 +35,7 @@
 .bill .ph { flex: 0 0 auto; }
 .bill .ph img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; display: block; margin-bottom: 6px; cursor: pointer; border: 1px solid #e5e7eb; }
 .bill .info { flex: 1; min-width: 0; }
-.bill .top { display: flex; justify-content: space-between; gap: 8px; }
+.bill .btop { display: flex; justify-content: space-between; gap: 8px; }
 .bill .amt { font-size: 22px; font-weight: 700; }
 .bill .when { color: #6b7280; font-size: 14px; }
 .bill .read { font-size: 14px; margin: 4px 0 8px; color: #4b5563; }
